@@ -4,7 +4,7 @@ Guidance for AI coding agents working in this repository. Read this before your
 first command. It is deliberately short on narrative and long on the things that
 have actually cost time or money here.
 
-**Last updated: 2026-10-30 (Lab 4 prerequisites complete, CI stack up).**
+**Last updated: 2026-11-14 (Lab 5 prerequisites complete; nothing deployed).**
 
 > ## Maintenance directive
 >
@@ -24,10 +24,11 @@ have actually cost time or money here.
 
 Coursework for **CS 401R** (BYU), a fictional retailer "NorthStar" whose ML
 platform is built across seven labs. One repository for all labs; each lab extends
-the last. **Do not create a new repo per lab.** Current position: **Lab 4 in progress** —
-all six prerequisites are done and the CI stack (`northstar-cicd`) is up; the first
-pipeline run stops at `pre_build` until Task 1's `data/feature_engineering.py` and
-`tests/test_fairness.py` exist. Lab 3 is tagged `lab3-submit` and unchanged.
+the last. **Do not create a new repo per lab.** Current position: **Lab 5 — all six
+prerequisites done, endpoint not yet deployed.** Lab 4 is submitted and its
+`northstar-cicd` stack is deleted (verified: the stack does not exist and
+`list-pipelines` is empty). Labs 3 and 4 remain tagged `lab3-submit`/`lab4-submit`.
+Read `docs/lab5-handoff.md` before touching Lab 5.
 
 ```
 raw/customers/  ──crawler──▶  Glue catalog  ──transform──▶  processed/  ──features──▶  features/  ──▶  SageMaker Feature Store
@@ -170,6 +171,8 @@ Measured idle costs:
 | Athena | $5/TB scanned | a 10k-row query is <$0.001 |
 | CodeBuild `BUILD_GENERAL1_MEDIUM` | ~$0.005/min | a full run is ~3-5 min |
 | Training job, `ml.g6.2xlarge` spot | ~$0.45/hr billed | measured 59-69 s billable ≈ $0.01/run |
+| **Real-time endpoint, `ml.t2.medium`** | **$0.056/hr per instance** | bills from `InService` to delete; weight 0 does **not** stop it |
+| **Real-time endpoint, `ml.m5.large`** | **$0.115/hr per instance** | a 2-variant canary is ~$0.23/hr, so a full Lab 5 run is **$0.35-0.45** |
 
 **Pause tooling — use it, don't improvise:**
 
@@ -452,7 +455,45 @@ clean-looking report that had verified nothing. Keep that behaviour.
   Task 2 failure demo needs a green run *first* — the alarm notifies on a state
   change, and it is now `OK`, so it can be seen going to `ALARM` and back.
 
-## 7. Data-engineering invariants
+## 6c. Lab 5 deployment (2026-11-14)
+
+- **The handout's quota wall does not exist on this account.** `L-614B09FD`
+  (`ml.m5.large for endpoint usage`) has an AWS **default of 0** but an **applied
+  value of 30**, and `ml.t2.medium` is 50. So there is nothing to request and no
+  waiting period. Deploying on `ml.m5.large` makes `register-scalable-target`
+  succeed, which earns Lab 5's auto-scaling item by rubric path **(a)**. Path (b)
+  — the burstable rejection plus a pending quota request — is **not creditable
+  here**, because there is no pending request to show. Verified before deploying.
+- **`ProductionVariant` has no `ModelPackageName` field** (botocore 1.43.114, live
+  `CreateEndpointConfig`). A Model Registry package goes in through
+  `CreateModel --primary-container '{"ModelPackageName":"<arn>"}'`, and
+  `describe-model` then reports `Image`/`ModelDataUrl` as **null** — they resolve at
+  endpoint creation. Both models and the canary endpoint config were created and
+  deleted live to prove this; nothing was billed.
+- **Endpoint configs are immutable and `DataCaptureConfig` can only be set at
+  create time**, so the capture switch must be in
+  `deployment/configs/endpoint-config-canary.json` from the first deploy.
+- **Validate the `deployment/configs/*.json` files offline with botocore** before
+  spending live-endpoint minutes: `ParamValidator().validate(params,
+  op.input_shape)` plus an unknown-key diff catches typos that AWS only reports
+  after a round trip.
+- **`ModelLatency` units:** the alarm is p95 with `Threshold: 200000` and
+  `Unit: "Microseconds"`; the `--query` in the handout's section 3 reads
+  `ExtendedStatistic`, so the alarm must use `ExtendedStatistic: "p95"`, not
+  `Statistic`.
+- **Two Elastic IPs in this account are `ServiceManaged: alb`** and belong to
+  `jwt-pizza-service` (another project, not this repo). They are not idle EIPs and
+  must not be released. The Lab 1-2 NAT is gone: 0 NAT gateways, 0 addresses from
+  our Terraform, state has no `aws_eip.nat`.
+- **`aws login`'s device flow expires in a few minutes.** Launching it from a
+  background terminal is useless: the browser prompt is only announced when the
+  agent's turn ends, by which time the pending authorization is dead. Have Tyler
+  run `aws login --profile default` in his own terminal and say when it is done.
+- **Lab 5 teardown evidence must come from the real teardown.**
+  `scripts/teardown-lab5.sh` `tee`s `docs/lab5-teardown-output.txt` itself, so
+  never redirect it, and do not run it early "to test" — a clean run with nothing
+  deployed would overwrite the graded file with evidence that proves nothing.
+
 ## 7. Data-engineering invariants
 - **`features/customers/` is overwritten, the Feature Store is appended.** The
   Glue job writes the parquet with `.mode("overwrite")`, so re-running it

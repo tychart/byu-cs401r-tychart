@@ -106,6 +106,22 @@ data "aws_iam_policy_document" "ml_engineer" {
     ]
   }
 
+  # Lab 5 prerequisite 5. A real-time endpoint writes DataCaptureConfig output
+  # to S3 as its EXECUTION ROLE, i.e. this one, not the caller's credentials.
+  # Without this statement the failure is silent: the endpoint reports
+  # InService, the config says EnableCapture=true, and no object is ever
+  # written (verified on this account - 41 invocations, zero objects, no
+  # error anywhere). Scoped to datacapture/ only; AbortMultipartUpload is
+  # required because the capture writer uploads in parts.
+  statement {
+    sid     = "S3DataCaptureWrite"
+    effect  = "Allow"
+    actions = ["s3:PutObject", "s3:AbortMultipartUpload"]
+    resources = [
+      "arn:aws:s3:::${var.project}-${var.environment}-data-*/datacapture/*",
+    ]
+  }
+
   statement {
     sid       = "S3BucketList"
     effect    = "Allow"

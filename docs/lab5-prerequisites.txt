@@ -1,0 +1,69 @@
+Lab 5 prerequisites - verified 2026-11-15T00:51:32Z
+Account 345594594463  Region us-east-1
+
+===== Prereq 1: a model package exists =====
+--------------------------------------------------------------------
+|                         ListModelPackages                        |
++---+-------------------------+------------------------------------+
+|  9|  Approved               |  2026-10-31T15:43:05.878000-06:00  |
+|  8|  Approved               |  2026-10-31T13:46:00.793000-06:00  |
+|  7|  Approved               |  2026-10-31T00:05:34.950000-06:00  |
+|  6|  PendingManualApproval  |  2026-10-30T01:39:46.967000-06:00  |
+|  5|  PendingManualApproval  |  2026-10-30T01:35:23.027000-06:00  |
+|  4|  PendingManualApproval  |  2026-10-30T01:00:34.207000-06:00  |
+|  3|  PendingManualApproval  |  2026-10-16T01:57:31.191000-06:00  |
+|  2|  PendingManualApproval  |  2026-10-16T01:56:38.998000-06:00  |
+|  1|  PendingManualApproval  |  2026-10-16T01:55:55.210000-06:00  |
++---+-------------------------+------------------------------------+
+
+===== Prereq 2: intended deploys are Approved =====
+{
+    "Version": 8,
+    "Approval": "Approved",
+    "Status": "Completed",
+    "Image": "683313688378.dkr.ecr.us-east-1.amazonaws.com/sagemaker-xgboost:1.7-1",
+    "Data": "s3://northstar-dev-data-345594594463/artifacts/training/pipelines-rhjlzfaqptta-TrainChurnModel-a8kjdjmc3C/output/model.tar.gz",
+    "Auc": null,
+    "Commit": null
+}
+{
+    "Version": 9,
+    "Approval": "Approved",
+    "Status": "Completed",
+    "Image": "683313688378.dkr.ecr.us-east-1.amazonaws.com/sagemaker-xgboost:1.7-1",
+    "Data": "s3://northstar-dev-data-345594594463/artifacts/training/pipelines-yz2ixbsyz7bb-TrainChurnModel-NQgzRXrdPa/output/model.tar.gz",
+    "Auc": "0.7823",
+    "Commit": "2bede516"
+}
+
+===== Prereq 3/4: terraform apply (0 added, 2 changed; no destroy) =====
+applied with -var enable_nat_gateway=false; NAT stays absent
+live NAT gateways: 0
+
+===== Prereq 5: MLEngineer may write data capture =====
+policy default version: v3
+S3ArtifactsAndFeatures ['s3:PutObject', 's3:GetObject', 's3:DeleteObject'] ['arn:aws:s3:::northstar-dev-data-*/features/*', 'arn:aws:s3:::northstar-dev-data-*/artifacts/*']
+S3DataCaptureWrite ['s3:PutObject', 's3:AbortMultipartUpload'] arn:aws:s3:::northstar-dev-data-*/datacapture/*
+
+===== Prereq 6: 7-day capture rule really deletes (want: 7  1) =====
+7	1
+lifecycle rule count (verify-lab2.sh expects 5): 5
+
+===== Quota: no wall to wait on =====
+ml.m5.large for endpoint usage (L-614B09FD) applied = 30.0
+AWS default for the same quota                = 0.0
+
+===== Baseline: nothing billable is running =====
+endpoints:          0
+endpoint configs:   0
+SageMaker models:   0
+scalable targets:   0
+rollback alarms:    0
+
+===== Starter kit in place =====
+-rwxr-xr-x. scripts/teardown-lab5.sh
+sha256 identical to byu-cs401r4-f26/cs401r-lab5-template: checked 2026-11-14 (diff clean)
+
+===== Endpoint payload =====
+deployment/configs/sample.csv (11 features, FEATURE_COLUMNS order):
+27.0,338.0,2.0,3.0,10.0,202.573,688.44,4051.46,5.4,0.25,0.8

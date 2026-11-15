@@ -1,0 +1,19 @@
+{
+  "AlarmName": "northstar-churn-rollback-model-latency",
+  "AlarmDescription": "Roll back the churn canary when canary p95 ModelLatency exceeds 200 ms for 3 consecutive minutes.",
+  "Namespace": "AWS/SageMaker",
+  "MetricName": "ModelLatency",
+  "Dimensions": [
+    { "Name": "EndpointName", "Value": "northstar-churn-prod" },
+    { "Name": "VariantName", "Value": "canary" }
+  ],
+  "ExtendedStatistic": "p95",
+  "Period": 60,
+  "EvaluationPeriods": 3,
+  "DatapointsToAlarm": 3,
+  "Threshold": 200000,
+  "ComparisonOperator": "GreaterThanThreshold",
+  "TreatMissingData": "notBreaching",
+  "Unit": "Microseconds",
+  "ActionsEnabled": true
+}

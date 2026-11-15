@@ -114,17 +114,16 @@ phases:
       # pass and means the promotion gate never actually ran. It is invoked in
       # the build phase instead, against the real metrics.
 
-      # ── Security Scan ──────────────────────────────────────────────────
-      # TODO: Uncomment after Lab 5 (security hardening)
-      # - bandit -r . -ll --exclude ./tests -f json -o reports/security_scan.json
-      # - cat reports/security_scan.json | python -c "
-      #     import json, sys
-      #     report = json.load(sys.stdin)
-      #     highs = [r for r in report['results'] if r['issue_severity'] == 'HIGH']
-      #     if highs:
-      #         print(f'SECURITY: {len(highs)} HIGH severity issues found')
-      #         sys.exit(1)
-      #   "
+      # ── Security Scan (Lab 5, Task 5) ─────────────────────────────────
+      # bandit exits 1 on any HIGH-severity finding, so this step can fail the
+      # build. -lll reports HIGH only.
+      # The `python -c "..."` version this replaces (with `if highs:`) does NOT
+      # parse: the multi-line block contains `if highs:` and YAML reads it as a
+      # mapping key, so CodeBuild rejects the whole file before running
+      # anything. Keep these three lines colon-free for the same reason.
+      - echo "Running security scan"
+      - pip install --quiet bandit
+      - bandit -r models data -lll
 
       - echo "All pre-build tests passed ✓"
 

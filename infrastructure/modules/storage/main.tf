@@ -124,6 +124,14 @@ resource "aws_s3_bucket_lifecycle_configuration" "data" {
 
   # Nothing writes datacapture/ until Lab 5; the rule exists so retention is in
   # place before the writer is.
+  #
+  # Lab 5 prerequisite 6: this bucket is versioned, so `expiration` alone only
+  # hides an object behind a delete marker -- the captured inputs and scores
+  # stay as a noncurrent version, indefinitely, still costing storage, and the
+  # Lab 5 privacy assessment claims they are gone. noncurrent_version_expiration
+  # permanently deletes one day after that (1 day is the shortest S3 allows).
+  # It belongs inside THIS rule, not as a sixth rule: verify-lab2.sh asserts
+  # exactly five lifecycle rules.
   rule {
     id     = "expire-datacapture"
     status = "Enabled"
@@ -134,6 +142,10 @@ resource "aws_s3_bucket_lifecycle_configuration" "data" {
 
     expiration {
       days = 7
+    }
+
+    noncurrent_version_expiration {
+      noncurrent_days = 1
     }
   }
 
