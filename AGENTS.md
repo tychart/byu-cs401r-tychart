@@ -4,7 +4,7 @@ Guidance for AI coding agents working in this repository. Read this before your
 first command. It is deliberately short on narrative and long on the things that
 have actually cost time or money here.
 
-**Last updated: 2026-11-14 (Lab 5 prerequisites complete; nothing deployed).**
+**Last updated: 2026-11-15 (Lab 5 complete and tagged `lab5-submit`; endpoint deleted).**
 
 > ## Maintenance directive
 >
@@ -24,11 +24,12 @@ have actually cost time or money here.
 
 Coursework for **CS 401R** (BYU), a fictional retailer "NorthStar" whose ML
 platform is built across seven labs. One repository for all labs; each lab extends
-the last. **Do not create a new repo per lab.** Current position: **Lab 5 — all six
-prerequisites done, endpoint not yet deployed.** Lab 4 is submitted and its
-`northstar-cicd` stack is deleted (verified: the stack does not exist and
-`list-pipelines` is empty). Labs 3 and 4 remain tagged `lab3-submit`/`lab4-submit`.
-Read `docs/lab5-handoff.md` before touching Lab 5.
+the last. **Do not create a new repo per lab.** Current position: **Lab 5 complete**, run
+end to end on 2026-11-15 and tagged `lab5-submit`; the endpoint, endpoint configs,
+models, scalable target and rollback alarm are all deleted. Next up is Lab 6, which
+redeploys the endpoint and reads the `/datacapture/` output. Labs 3, 4 and 5 are
+tagged `lab3-submit`/`lab4-submit`/`lab5-submit`. Read `docs/lab5-handoff.md` for the
+run sequence that produced the evidence.
 
 ```
 raw/customers/  ──crawler──▶  Glue catalog  ──transform──▶  processed/  ──features──▶  features/  ──▶  SageMaker Feature Store
@@ -493,6 +494,28 @@ clean-looking report that had verified nothing. Keep that behaviour.
   `scripts/teardown-lab5.sh` `tee`s `docs/lab5-teardown-output.txt` itself, so
   never redirect it, and do not run it early "to test" — a clean run with nothing
   deployed would overwrite the graded file with evidence that proves nothing.
+- **Measured Lab 5 run, 2026-11-15 01:00–02:03Z.** Endpoint `InService` in **3.6 min**
+  (the handout says ~7); rollback took **96 s**; observed splits **185/15**, 134/26,
+  132/18 at 9:1 and **100/0** after rollback over 100 calls. Canary p95 `ModelLatency`
+  was **3,614–9,444 µs** in steady state and **64,384 µs** in the first minute
+  (container warm-up), so the 200 ms threshold sits ~21× above the worst observed
+  minute. Total spend ≈ **$0.24** (2 × `ml.m5.large` × 62 min).
+- **A new CloudWatch alarm keeps its creation-time `StateReason` forever if its state
+  never changes again.** An alarm created before any traffic records "no datapoints
+  were received for 3 periods … treated as [NonBreaching]" and stays `OK` with that
+  reason, which reads like a broken alarm in evidence. Recreating it once traffic has
+  flowed gives a reason that names the datapoints it evaluated. The alarm was
+  correct both times; only the evidence improved.
+- **`ModelLatency` is published under several dimension sets**: `EndpointName` +
+  `VariantName`, that plus `EndpointConfigName`, plus `InstanceId`, and plus
+  `AvailabilityZone`/`Region`/`InstanceType`. The two-dimension form **does** carry
+  data (verified with `get-metric-statistics`), so an alarm on `EndpointName` +
+  `VariantName` works — do **not** add `EndpointConfigName`, or the alarm breaks on
+  the next endpoint-config revision.
+- **Deregistering the scalable target deletes the `TargetTracking-*` alarms**, and
+  `teardown-lab5.sh` cleared endpoint, configs, models, alarms and target in one pass
+  with all six verification lines `OK`. `ml.t2.medium` endpoint quota is **50** here
+  too, so the burstable path was available — and still un-scalable.
 
 ## 7. Data-engineering invariants
 - **`features/customers/` is overwritten, the Feature Store is appended.** The
@@ -602,6 +625,11 @@ generic advice.
 - **Evidence lives in the repo.** Graded artifacts go to `docs/` (e.g.
   `docs/lab3-evidence/`); logs captured with `2>&1 | tee`. If it is not committed
   under a tag, it was not done.
+- **`deployment/configs/` is the Lab 5 deployment as code**: the canary endpoint
+  config (with `DataCaptureConfig`, which is immutable), the rollback alarm
+  (`ModelLatency` p95, `200000` µs), scalable target, scaling policy, the rollback
+  action script, and the one-row `sample.csv`. Validate those JSON files against
+  botocore's `ParamValidator` before spending live endpoint minutes on them.
 - **LocalStack covers `vpc`, `storage` and `iam` only** (`make local-validate`), with
   the NAT Gateway and lifecycle rules disabled. SageMaker, Glue and Feature Store are
   not emulated.

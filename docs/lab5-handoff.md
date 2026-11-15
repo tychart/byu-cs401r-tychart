@@ -1,6 +1,13 @@
 # Lab 5 Handoff — Deployment & Scaling + Security
 
-Snapshot: **2026-11-14**, prerequisites complete, **nothing deployed yet**. `main` at
+Snapshot: **2026-11-14**, prerequisites complete. **The run itself happened on
+2026-11-15** — the plan below is kept as what was executed, and it was followed
+closely. Outcome: canary observed for 60 minutes at 9:1 (185/15, 134/26, 132/18 over
+200/150/150 calls), p95 latency 3.6-9.4 ms against a 200 ms threshold, rollback to
+champion 100 % in 96 s (100/100 calls to champion, zero to canary), endpoint deleted
+and all counts verified 0. Evidence: `docs/lab5-deployment-output.txt` (sections
+0-6 plus 3b), `docs/lab5-teardown-output.txt`, `docs/lab5-deployment-plan.md`,
+`docs/lab5-security-assessment.md`. `main` at
 `65672b9` before this session's commit. Lab 4 is done and submitted; the
 `northstar-cicd` stack is deleted (verified: `describe-stacks` says it does not
 exist, `list-pipelines` is empty), so a push to `main` starts no training run.
