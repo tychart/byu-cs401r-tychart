@@ -4,7 +4,7 @@ Guidance for AI coding agents working in this repository. Read this before your
 first command. It is deliberately short on narrative and long on the things that
 have actually cost time or money here.
 
-**Last updated: 2026-11-28 (Lab 5 complete and tagged `lab5-submit`; endpoint deleted. Lab 6 starter kit integrated, `ModelMonitorExecution` role + `PutMetricData` grants applied; nothing Lab 6 deployed yet, so the endpoint must be up for the whole lab in one focused session.)**
+**Last updated: 2026-11-28 (Lab 6 complete and tagged `lab6-submit`; endpoint, endpoint configs, models and alarms deleted. Lab 7 not yet started.)**
 
 > ## Maintenance directive
 >
@@ -24,16 +24,12 @@ have actually cost time or money here.
 
 Coursework for **CS 401R** (BYU), a fictional retailer "NorthStar" whose ML
 platform is built across seven labs. One repository for all labs; each lab extends
-the last. **Do not create a new repo per lab.** Current position: **Lab 5 complete**, run
-end to end on 2026-11-15 and tagged `lab5-submit`; the endpoint, endpoint configs,
-models, scalable target and rollback alarm are all deleted. Next up is Lab 6 (monitoring & reliability): redeploys the endpoint with data
- capture, runs an Evidently drift job, and builds alerts/SLOs/runbooks. Kit integrated and IAM prerequisites done; see
- `docs/lab6-plan.md` (plan of record) and `docs/lab6-handoff.md` (current state + next commands).
-capture on via `deployment/configs/canary_deploy_realtime.py`, runs Evidently drift
-as a processing job, and builds the alert/SLO/runbook layers. The starter kit is
-integrated (see [§6d](#6d-lab-6-starter-kit-2026-11-28)). Labs 3, 4 and 5 are
-tagged `lab3-submit`/`lab4-submit`/`lab5-submit`. Read `docs/lab5-handoff.md` for the
-run sequence that produced the evidence.
+the last. **Do not create a new repo per lab.** Current position: **Lab 6 complete**, run
+end to end on 2026-11-28 and tagged `lab6-submit`; the endpoint, endpoint configs,
+models and alarms are all deleted (the `NorthStar-AI-Platform` dashboard is kept on
+purpose — it is free and is the evidence for section 11). Labs 3, 4, 5 and 6 are
+tagged `lab3-submit`/`lab4-submit`/`lab5-submit`/`lab6-submit`. Read `docs/lab6-handoff.md`
+and `docs/lab6-plan.md` for the run sequence that produced the evidence.
 
 ```
 raw/customers/  ──crawler──▶  Glue catalog  ──transform──▶  processed/  ──features──▶  features/  ──▶  SageMaker Feature Store
@@ -558,6 +554,31 @@ the start of the live session (Tyler runs `aws login --profile default` in his
 own terminal — the device flow expires in minutes).
 - **Do not create the `lab6-submit` tag until the end of the lab**: the tag marks
 the final commit with all evidence, and the endpoint must be deleted before then.
+
+## 6e. Lab 6 monitoring (2026-11-28, complete)
+
+- **Lab 6 finished, tagged `lab6-submit`.** Endpoint `northstar-churn-prod`
+  (v9, 2×`ml.t2.medium`, capture 100%) ran ~4 h; 600 distinct rows sent,
+  589 captured, 181 byte-identical smoke rows dropped by `load_capture`; drift
+  job `nsc-evidently-1795896397` completed with **0 violations** (capture built
+  from the same features as the baseline — "zero violations is a pass",
+  fabricated drift would not be); 8 `northstar*` alarms created then deleted;
+  `NorthStar-AI-Platform` dashboard exported and kept (free); evidence windows
+  1+2 in `docs/lab6-monitoring-output.txt` (12 sections, window 2 all zeros);
+  teardown output ends `TEARDOWN COMPLETE`.
+- **Measured cost ≈ $0.45**: endpoint ~4 h × $0.112/hr plus the ~2 min
+  `ml.t3.medium` drift job (≈$0.002). Alarms are ~$0.001/hr while up.
+- **The cached Terraform AWS provider (5.100.0) registers no EventBridge
+  resources at all** — verified 2026-11-28 by grepping the provider binary
+  (no `aws_eventbridge_rule`, `aws_eventbridge_event_bus`, or any other
+  `aws_eventbridge_*` string) and by `terraform validate` rejecting
+  `aws_eventbridge_rule`. The Glue-failure alert in Task 3 is therefore
+  spec-doc only (`monitoring/alerts/README.md`); do not add an
+  `aws_eventbridge_rule` resource to `alerts.tf` — it fails validation here.
+- `drift_direction()` semantics: PSI drifts when `value > threshold`, KS drifts
+  when `value < threshold` (KS is a p-value). A single `value > threshold`
+  loop inverts KS and reports no drift on maximally drifted data — the most
+  dangerous defect in the lab; the job exited 0 either way.
 
 ## 7. Data-engineering invariants
 - **`features/customers/` is overwritten, the Feature Store is appended.** The
