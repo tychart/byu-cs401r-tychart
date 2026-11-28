@@ -42,3 +42,8 @@ output "model_monitor_policy_arn" {
   description = "ARN of the ModelMonitor permission policy"
   value       = aws_iam_policy.model_monitor.arn
 }
+
+output "model_monitor_execution_role_arn" {
+  description = "ARN of the ModelMonitorExecution role - the Evidently drift processing job runs as this (Lab 6)"
+  value       = aws_iam_role.model_monitor_execution.arn
+}

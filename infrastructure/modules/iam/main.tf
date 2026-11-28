@@ -122,6 +122,24 @@ data "aws_iam_policy_document" "ml_engineer" {
     ]
   }
 
+  # Lab 6 prerequisite 3. The endpoint's CPU/memory/disk metrics
+  # (/aws/sagemaker/Endpoints) are published to CloudWatch AS the model's
+  # execution role, i.e. this one. Without this statement nothing errors: the
+  # endpoint serves and the infrastructure dashboard widgets stay empty. Scoped
+  # to the namespace so the grant stays minimal.
+  statement {
+    sid    = "EndpointInstanceMetrics"
+    effect = "Allow"
+    actions = ["cloudwatch:PutMetricData"]
+    resources = ["*"]
+
+    condition {
+      test     = "StringEquals"
+      variable = "cloudwatch:namespace"
+      values   = ["/aws/sagemaker/Endpoints"]
+    }
+  }
+
   statement {
     sid       = "S3BucketList"
     effect    = "Allow"
@@ -309,6 +327,23 @@ data "aws_iam_policy_document" "data_engineer" {
     resources = ["arn:aws:s3:::${var.project}-${var.environment}-data-*"]
   }
 
+  # Lab 6 prerequisite 3. Glue job metrics (namespace "Glue") are published
+  # as the job role, i.e. this one. Without this statement the pipeline layer
+  # dashboard widgets stay empty even though the jobs run fine. Scoped to the
+  # namespace so the grant stays minimal.
+  statement {
+    sid    = "GlueJobMetrics"
+    effect = "Allow"
+    actions = ["cloudwatch:PutMetricData"]
+    resources = ["*"]
+
+    condition {
+      test     = "StringEquals"
+      variable = "cloudwatch:namespace"
+      values   = ["Glue"]
+    }
+  }
+
   statement {
     sid    = "FeatureStoreWrite"
     effect = "Allow"
@@ -458,4 +493,110 @@ resource "aws_iam_policy" "model_monitor" {
 resource "aws_iam_role_policy_attachment" "model_monitor" {
   role       = aws_iam_role.model_monitor.name
   policy_arn = aws_iam_policy.model_monitor.arn
+}
+
+# ══ Lab 6: ModelMonitorExecution ═══════════════════════════════════════════════
+# The execution identity for the Evidently drift processing job. ModelMonitor is
+# an observer (read-only by design); the drift job must WRITE its reports and
+# PULL its container, so it needs this role instead. Handing it ModelMonitor
+# fails several minutes into the job as an opaque ProcessingJobStatus: Failed.
+#
+# The write scope is monitoring/ only, so a drift job can never overwrite the
+# raw/, features/ or artifacts/ data it is judging. There is no CloudWatch
+# write here: metrics are published from the laptop, not inside the job.
+
+data "aws_iam_policy_document" "assume_role_model_monitor_execution" {
+  statement {
+    sid     = "SageMakerAssumeRole"
+    effect  = "Allow"
+    actions = ["sts:AssumeRole"]
+
+    principals {
+      type        = "Service"
+      identifiers = ["sagemaker.amazonaws.com"]
+    }
+  }
+}
+
+data "aws_iam_policy_document" "model_monitor_execution" {
+  # The job image is the public SageMaker sklearn container; a wildcard is
+  # sufficient for the pull actions.
+  statement {
+    sid    = "ECRPullProcessingImage"
+    effect = "Allow"
+    actions = [
+      "ecr:GetAuthorizationToken",
+      "ecr:BatchCheckLayerAvailability",
+      "ecr:GetDownloadUrlForLayer",
+      "ecr:BatchGetImage",
+    ]
+    resources = ["*"]
+  }
+
+  statement {
+    sid    = "S3BucketList"
+    effect = "Allow"
+    actions = ["s3:ListBucket", "s3:GetBucketLocation"]
+    resources = ["arn:aws:s3:::${var.project}-${var.environment}-data-*"]
+  }
+
+  # Read the captured inference data, the baseline, and the job code. Read-only
+  # on datacapture/ and monitoring/; writes go only through WriteMonitoringReports.
+  statement {
+    sid    = "ReadCaptureBaselineAndCode"
+    effect = "Allow"
+    actions = ["s3:GetObject"]
+    resources = [
+      "arn:aws:s3:::${var.project}-${var.environment}-data-*/datacapture/*",
+      "arn:aws:s3:::${var.project}-${var.environment}-data-*/monitoring/*",
+    ]
+  }
+
+  # The entire write surface of the job. Writes under monitoring/ only; a
+  # write to raw/, features/ or artifacts/ stays implicitly denied.
+  statement {
+    sid    = "WriteMonitoringReports"
+    effect = "Allow"
+    actions = ["s3:PutObject", "s3:AbortMultipartUpload"]
+    resources = ["arn:aws:s3:::${var.project}-${var.environment}-data-*/monitoring/*"]
+  }
+
+  # Processing jobs log under /aws/sagemaker/ProcessingJobs; the trailing :*
+  # covers the log streams inside the group.
+  statement {
+    sid    = "CloudWatchLogs"
+    effect = "Allow"
+    actions = [
+      "logs:CreateLogGroup",
+      "logs:CreateLogStream",
+      "logs:PutLogEvents",
+      "logs:DescribeLogStreams",
+    ]
+    resources = ["arn:aws:logs:*:*:log-group:/aws/sagemaker/*"]
+  }
+}
+
+resource "aws_iam_role" "model_monitor_execution" {
+  name               = "${var.project}-${var.environment}-ModelMonitorExecution"
+  description        = "SageMaker execution role for the Evidently drift processing job (Lab 6)"
+  assume_role_policy = data.aws_iam_policy_document.assume_role_model_monitor_execution.json
+
+  tags = {
+    Name = "${var.project}-${var.environment}-ModelMonitorExecution"
+  }
+}
+
+resource "aws_iam_policy" "model_monitor_execution" {
+  name        = "${var.project}-${var.environment}-ModelMonitorExecutionPolicy"
+  description = "Evidently drift job: pull the sklearn image, read datacapture and monitoring, write monitoring reports"
+  policy      = data.aws_iam_policy_document.model_monitor_execution.json
+
+  tags = {
+    Name = "${var.project}-${var.environment}-ModelMonitorExecutionPolicy"
+  }
+}
+
+resource "aws_iam_role_policy_attachment" "model_monitor_execution" {
+  role       = aws_iam_role.model_monitor_execution.name
+  policy_arn = aws_iam_policy.model_monitor_execution.arn
 }
