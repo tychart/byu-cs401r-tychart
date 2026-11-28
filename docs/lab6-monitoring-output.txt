@@ -1,0 +1,101 @@
+Lab 6 monitoring evidence - account 345594594463
+
+===== 1. Endpoint, variants, data capture  (2026-11-28T21:35:30Z) =====
+{
+    "Status": "InService",
+    "Config": "northstar-churn-canary-1795894041",
+    "Variants": [
+        {
+            "Name": "champion",
+            "Weight": 9.0
+        },
+        {
+            "Name": "canary",
+            "Weight": 1.0
+        }
+    ],
+    "Capture": {
+        "EnableCapture": true,
+        "CaptureStatus": "Started",
+        "CurrentSamplingPercentage": 100,
+        "DestinationS3Uri": "s3://northstar-dev-data-345594594463/datacapture/"
+    }
+}
+
+===== 2. Captured objects per variant  (2026-11-28T21:35:32Z) =====
+champion: 15 files
+canary: 13 files
+
+===== 3. Baseline in S3  (2026-11-28T21:35:35Z) =====
+2026-11-28 11:46:20     617983 baseline.csv
+
+===== 4. Drift jobs  (2026-11-28T21:35:36Z) =====
+{
+    "Job": "nsc-evidently-1795896397",
+    "Status": "Completed",
+    "Role": "arn:aws:iam::345594594463:role/northstar-dev-ModelMonitorExecution",
+    "Instance": "ml.t3.medium",
+    "Start": "2026-11-28T13:07:20.496000-07:00",
+    "End": "2026-11-28T13:09:24.722000-07:00"
+}
+
+===== 5. Business layer: custom metric  (2026-11-28T21:35:39Z) =====
+{
+    "Label": "ChurnAlertVolume",
+    "Datapoints": [
+        {
+            "Timestamp": "2026-11-28T12:35:00-07:00",
+            "Maximum": 376.0,
+            "Unit": "Count"
+        }
+    ]
+}
+
+===== 6. Model layer: drift metric  (2026-11-28T21:35:41Z) =====
+2026-11-28T13:15:00-07:00	0.0
+2026-11-28T13:30:00-07:00	0.0
+
+===== 7. Pipeline layer: recent Glue job runs  (2026-11-28T21:35:42Z) =====
+northstar-dev-transform	2026-10-16T01:19:27.991000-06:00	SUCCEEDED	126
+northstar-dev-feature-engineer	2026-10-30T00:38:05.845000-06:00	SUCCEEDED	216
+northstar-dev-feature-engineer	2026-10-30T00:01:18.265000-06:00	FAILED	121
+northstar-dev-feature-engineer	2026-10-16T01:22:36.279000-06:00	SUCCEEDED	166
+
+===== 8. Application layer: ModelLatency p50/p95/p99 on champion (MICROSECONDS)  (2026-11-28T21:35:45Z) =====
+2026-11-28T11:35:00-07:00	4168.487136560613	8315.479255841758	25523.470990654907
+2026-11-28T12:35:00-07:00	3255.6172894562233	4735.349483239562	7509.259477820861
+2026-11-28T13:35:00-07:00	2903.4345489307625	4380.477730379008	8548.524548503347
+
+===== 9. Infrastructure layer: CPU and memory on champion (last 30 min, 5-min averages)  (2026-11-28T21:35:47Z) =====
+-- CPUUtilization
+2026-11-28T14:05:00-07:00	0.06221977816931558
+2026-11-28T14:10:00-07:00	0.06176072168346518
+2026-11-28T14:15:00-07:00	0.06063384181543778
+2026-11-28T14:20:00-07:00	0.06069788652504281
+2026-11-28T14:25:00-07:00	0.06033974490111114
+2026-11-28T14:30:00-07:00	0.06019418378361607
+-- MemoryUtilization
+2026-11-28T14:05:00-07:00	9.869560698447893
+2026-11-28T14:10:00-07:00	9.869560698447893
+2026-11-28T14:15:00-07:00	9.869560698447893
+2026-11-28T14:20:00-07:00	9.869560698447893
+2026-11-28T14:25:00-07:00	9.869560698447893
+2026-11-28T14:30:00-07:00	9.86943696547355
+
+===== 10. Alarms: threshold and state  (2026-11-28T21:35:49Z) =====
+northstar-churn-rollback-latency	ModelLatency	200000.0	OK
+northstar-endpoint-cpu	CPUUtilization	160.0	OK
+northstar-endpoint-down	EndpointUp	1.0	OK
+northstar-endpoint-latency	ModelLatency	200000.0	OK
+northstar-endpoint-latency-critical	ModelLatency	500000.0	OK
+northstar-endpoint-memory	MemoryUtilization	80.0	OK
+northstar-model-drift	DriftDetected	1.0	OK
+northstar-volume-collapse	ChurnAlertVolume	100.0	OK
+
+===== 11. Dashboard  (2026-11-28T21:35:51Z) =====
+NorthStar-AI-Platform	2026-11-28T14:32:47-07:00
+
+===== 12. After teardown: live API  (2026-11-28T21:58:57Z) =====
+endpoints:               0
+running processing jobs: 0
+northstar alarms:        0

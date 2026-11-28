@@ -1,0 +1,191 @@
+{
+  "name": "NorthStar-AI-Platform",
+  "widgets": [
+    {
+      "type": "metric",
+      "width": 12,
+      "height": 6,
+      "x": 0,
+      "y": 0,
+      "properties": {
+        "view": "timeSeries",
+        "stacked": false,
+        "region": "us-east-1",
+        "metrics": [
+          [
+            "/aws/sagemaker/Endpoints",
+            "CPUUtilization",
+            "EndpointName",
+            "northstar-churn-prod",
+            "VariantName",
+            "champion",
+            {
+              "stat": "Average",
+              "period": 300
+            }
+          ]
+        ],
+        "title": "Infrastructure: CPUUtilization (champion)",
+        "legend": {
+          "position": "right"
+        },
+        "period": 300,
+        "stat": "Average"
+      }
+    },
+    {
+      "type": "metric",
+      "width": 12,
+      "height": 6,
+      "x": 12,
+      "y": 0,
+      "properties": {
+        "view": "timeSeries",
+        "stacked": false,
+        "region": "us-east-1",
+        "metrics": [
+          [
+            "/aws/sagemaker/Endpoints",
+            "MemoryUtilization",
+            "EndpointName",
+            "northstar-churn-prod",
+            "VariantName",
+            "champion",
+            {
+              "stat": "Average",
+              "period": 300
+            }
+          ]
+        ],
+        "title": "Infrastructure: MemoryUtilization (champion)",
+        "legend": {
+          "position": "right"
+        },
+        "period": 300,
+        "stat": "Average"
+      }
+    },
+    {
+      "type": "metric",
+      "width": 12,
+      "height": 6,
+      "x": 0,
+      "y": 6,
+      "properties": {
+        "view": "timeSeries",
+        "stacked": false,
+        "region": "us-east-1",
+        "metrics": [
+          [
+            "AWS/Glue",
+            "numFailedTasks",
+            "JobName",
+            "northstar-dev-feature-engineer",
+            {
+              "stat": "Sum",
+              "period": 300
+            }
+          ]
+        ],
+        "title": "Pipeline: Glue job numFailedTasks",
+        "legend": {
+          "position": "right"
+        },
+        "period": 300,
+        "stat": "Average"
+      }
+    },
+    {
+      "type": "metric",
+      "width": 12,
+      "height": 6,
+      "x": 12,
+      "y": 6,
+      "properties": {
+        "view": "timeSeries",
+        "stacked": false,
+        "region": "us-east-1",
+        "metrics": [
+          [
+            "NorthStar/ChurnModel",
+            "DriftDetected",
+            "EndpointName",
+            "northstar-churn-prod",
+            {
+              "stat": "Maximum",
+              "period": 300
+            }
+          ]
+        ],
+        "title": "Model: DriftDetected (1 = drift)",
+        "legend": {
+          "position": "right"
+        },
+        "period": 300,
+        "stat": "Average"
+      }
+    },
+    {
+      "type": "metric",
+      "width": 12,
+      "height": 6,
+      "x": 0,
+      "y": 12,
+      "properties": {
+        "view": "timeSeries",
+        "stacked": false,
+        "region": "us-east-1",
+        "metrics": [
+          [
+            "AWS/SageMaker",
+            "ModelLatency",
+            "EndpointName",
+            "northstar-churn-prod",
+            "VariantName",
+            "champion",
+            {
+              "stat": "p95",
+              "period": 300
+            }
+          ]
+        ],
+        "title": "Application: ModelLatency p95 (champion)",
+        "legend": {
+          "position": "right"
+        },
+        "period": 300,
+        "stat": "Average"
+      }
+    },
+    {
+      "type": "metric",
+      "width": 12,
+      "height": 6,
+      "x": 12,
+      "y": 12,
+      "properties": {
+        "view": "timeSeries",
+        "stacked": false,
+        "region": "us-east-1",
+        "metrics": [
+          [
+            "NorthStar/ChurnModel",
+            "ChurnAlertVolume",
+            "EndpointName",
+            "northstar-churn-prod",
+            {
+              "stat": "Maximum",
+              "period": 3600
+            }
+          ]
+        ],
+        "title": "Business: ChurnAlertVolume (high-risk predictions)",
+        "legend": {
+          "position": "right"
+        },
+        "period": 300,
+        "stat": "Average"
+      }
+    }
+  ]
+}

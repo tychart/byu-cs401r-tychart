@@ -99,23 +99,26 @@ OUT = "/opt/ml/processing/output"
 def drift_direction(method: str, value: float, threshold: float) -> bool:
     """Return True if this value means DRIFT, respecting each test's semantics.
 
-    TODO (Lab 6 Task 1): implement this function.
-
     `method` is the Evidently test name from DRIFT_PLAN ("psi", "ks", ...),
     `value` is the number Evidently returned for that feature, and `threshold`
     is the threshold from DRIFT_PLAN. Return True when the feature has drifted.
 
-    Read "THE TRAP THAT WILL GET YOU" at the top of this file before you write
-    it. Your implementation must handle every test you put in DRIFT_PLAN.
-    Test it locally on the synthetic numbers in that table before you spend
-    money on a processing job.
+    The two tests move in opposite directions, so they cannot share a single
+    comparison operator:
 
-    run_evidently_job.py refuses to launch while this function still raises
-    NotImplementedError.
+      psi  -> a distance statistic.  Rises with drift, so drift when value > threshold.
+      ks   -> a p-value.             Falls with drift, so drift when value < threshold.
+
+    A single `value > threshold` loop inverts KS and reports NO drift on
+    maximally drifted data (0.0 is not greater than 0.05), failing silently and
+    looking like a clean run. This is the single most dangerous defect in the
+    lab, which is why the comparison is a function rather than an inline check.
     """
-    raise NotImplementedError(
-        "drift_direction() is not implemented -- see the TODO in "
-        "monitoring/evidently_drift.py")
+    if method == "psi":
+        return value > threshold   # distance statistic: rises with drift
+    if method == "ks":
+        return value < threshold   # p-value: falls with drift
+    raise ValueError(f"unknown test method: {method}")
 
 
 def load_baseline(path: str) -> pd.DataFrame:
