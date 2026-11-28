@@ -4,7 +4,7 @@ Guidance for AI coding agents working in this repository. Read this before your
 first command. It is deliberately short on narrative and long on the things that
 have actually cost time or money here.
 
-**Last updated: 2026-11-15 (Lab 5 complete and tagged `lab5-submit`; endpoint deleted).**
+**Last updated: 2026-11-28 (Lab 5 complete and tagged `lab5-submit`; endpoint deleted. Lab 6 starter kit integrated; nothing Lab 6 deployed yet, so the endpoint must be up for the whole lab in one focused session).**
 
 > ## Maintenance directive
 >
@@ -26,8 +26,10 @@ Coursework for **CS 401R** (BYU), a fictional retailer "NorthStar" whose ML
 platform is built across seven labs. One repository for all labs; each lab extends
 the last. **Do not create a new repo per lab.** Current position: **Lab 5 complete**, run
 end to end on 2026-11-15 and tagged `lab5-submit`; the endpoint, endpoint configs,
-models, scalable target and rollback alarm are all deleted. Next up is Lab 6, which
-redeploys the endpoint and reads the `/datacapture/` output. Labs 3, 4 and 5 are
+models, scalable target and rollback alarm are all deleted. Next up is Lab 6 (monitoring & reliability): redeploys the endpoint with data
+capture on via `deployment/configs/canary_deploy_realtime.py`, runs Evidently drift
+as a processing job, and builds the alert/SLO/runbook layers. The starter kit is
+integrated (see [§6d](#6d-lab-6-starter-kit-2026-11-28)). Labs 3, 4 and 5 are
 tagged `lab3-submit`/`lab4-submit`/`lab5-submit`. Read `docs/lab5-handoff.md` for the
 run sequence that produced the evidence.
 
@@ -516,6 +518,32 @@ clean-looking report that had verified nothing. Keep that behaviour.
   `teardown-lab5.sh` cleared endpoint, configs, models, alarms and target in one pass
   with all six verification lines `OK`. `ml.t2.medium` endpoint quota is **50** here
   too, so the burstable path was available — and still un-scalable.
+
+## 6d. Lab 6 starter kit (2026-11-28)
+
+- **The kit came from** `https://github.com/byu-cs401r4-f26/cs401r-lab6-template`
+(master, shallow clone). This is the post-2026-11-18-evening-update version:
+`run_evidently_job.py` uploads the analysis script under `monitoring/code/<job>/`
+(the only prefix `ModelMonitorExecution` can read), `evidently_drift.py` drops
+byte-identical capture payloads (the `canary_deploy_realtime.py` smoke traffic
+produced false KS drift), and the kit does **not** ship `deployment/configs/sample.csv`
+— it reads the Lab 5 file, which we verified untouched.
+- **Deliberately not taken from the kit**: its `.gitignore` is a strict subset of
+ours (no merge needed), and its `README.md` is a 2-line stub that would clobber the
+repo README.
+- **Current state after integration**: endpoint is **down** (Lab 5 teardown). Nothing
+Lab 6 exists yet — no `ModelMonitorExecution` role, no alarms, no drift jobs. The
+lab must be done in one focused session with the endpoint up (Lab 6 is the most
+expensive lab in the course: ~$0.115/hr on `2 × ml.t2.medium`; see the handout's
+cost table).
+- **Pushing `main` is safe**: the `northstar-cicd` stack was deleted at the end of
+Lab 4, so the GitHub Actions trigger fails fast (red run, expected and harmless —
+`northstar-github-actions-trigger` no longer exists).
+- **AWS session was expired as of 2026-11-28** — Tyler needs `aws login --profile
+default` before any live work (device flow expires in minutes; do it in his own
+terminal).
+- **Do not create the `lab6-submit` tag until the end of the lab**: the tag marks
+the final commit with all evidence, and the endpoint must be deleted before then.
 
 ## 7. Data-engineering invariants
 - **`features/customers/` is overwritten, the Feature Store is appended.** The
