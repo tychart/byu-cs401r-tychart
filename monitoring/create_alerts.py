@@ -37,7 +37,10 @@ SM_NS = "/aws/sagemaker/Endpoints"
 
 # Each alert: a dict of the exact PutMetricAlarm parameters (no alarm_actions).
 # The volume-collapse threshold is injected at runtime so it can be tuned to the
-# observed baseline (default 100, ~70% of the daily baseline).
+# observed baseline. The default is a STATIC floor: ChurnAlertVolume is published
+# once per drift run, so a rolling 7-day average is not meaningful in this lab.
+# The production rule is a >30% drop against the 7-day average (metric math);
+# see monitoring/alerts/README.md.
 def build_alerts(volume_threshold: int) -> list[dict]:
     return [
         {
@@ -152,7 +155,8 @@ def main() -> int:
         "--volume-threshold",
         type=int,
         default=100,
-        help="ChurnAlertVolume collapse floor (~70% of observed daily baseline). Default 100.",
+        help="ChurnAlertVolume collapse floor (static stand-in for the <70%% of "
+        "7-day-average rule; see monitoring/alerts/README.md). Default 100.",
     )
     parser.add_argument("--dry-run", action="store_true", help="Print the alerts without creating them")
     args = parser.parse_args()

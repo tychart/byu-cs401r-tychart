@@ -1,0 +1,28 @@
+Lab 6 drift run -> MLflow App
+tracking uri : arn:aws:sagemaker:us-east-1:345594594463:mlflow-app/app-W4LYKOSSDJZE
+experiment   : northstar-drift
+
+run          : drift-nsc-evidently-1795896397
+run_id       : 0d9c2f9b90d94e2493fe3c55061e5bf0
+status       : FINISHED
+started      : 2026-11-28 23:10:40.430000+00:00
+params       :
+    baseline_records     9999
+    captured_records     589
+    job                  nsc-evidently-1795896397
+    variant              champion
+metrics      :
+    ks_category_diversity_score              0.9999368268808518
+    ks_total_spend_90d                       0.862942658518976
+    psi_avg_order_value                      0.020049119853020148
+    psi_days_since_last_purchase             0.00829196465287296
+    psi_purchase_frequency_30d               0.0149923830698551
+    threshold_avg_order_value                0.2
+    threshold_category_diversity_score       0.05
+    threshold_days_since_last_purchase       0.2
+    threshold_purchase_frequency_30d         0.2
+    threshold_total_spend_90d                0.05
+    underpowered_window                      0.0
+    violation_count                          0.0
+artifacts    : ['drift_report.html']
+run url      : https://mlflow.sagemaker.us-east-1.app.aws/#/experiments/2/runs/0d9c2f9b90d94e2493fe3c55061e5bf0

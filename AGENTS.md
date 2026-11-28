@@ -4,7 +4,7 @@ Guidance for AI coding agents working in this repository. Read this before your
 first command. It is deliberately short on narrative and long on the things that
 have actually cost time or money here.
 
-**Last updated: 2026-11-28 (Lab 6 complete and tagged `lab6-submit`; endpoint, endpoint configs, models and alarms deleted. Lab 7 not yet started.)**
+**Last updated: 2026-11-28 (Lab 6 verified end-to-end and re-tagged `lab6-submit`; endpoint, endpoint configs, models and alarms deleted. Lab 7 not yet started.)**
 
 > ## Maintenance directive
 >
@@ -558,14 +558,46 @@ the final commit with all evidence, and the endpoint must be deleted before then
 ## 6e. Lab 6 monitoring (2026-11-28, complete)
 
 - **Lab 6 finished, tagged `lab6-submit`.** Endpoint `northstar-churn-prod`
-  (v9, 2×`ml.t2.medium`, capture 100%) ran ~4 h; 600 distinct rows sent,
-  589 captured, 181 byte-identical smoke rows dropped by `load_capture`; drift
-  job `nsc-evidently-1795896397` completed with **0 violations** (capture built
-  from the same features as the baseline — "zero violations is a pass",
-  fabricated drift would not be); 8 `northstar*` alarms created then deleted;
-  `NorthStar-AI-Platform` dashboard exported and kept (free); evidence windows
-  1+2 in `docs/lab6-monitoring-output.txt` (12 sections, window 2 all zeros);
-  teardown output ends `TEARDOWN COMPLETE`.
+  (v9, 2×`ml.t2.medium`, capture 100%) ran ~4 h; the champion capture holds
+  **1,295 records but only 589 distinct payloads** (706 duplicates, 286 of them
+  copies of `sample.csv` from the split check — the "181" earlier written here
+  was wrong), so `load_capture` kept 589; drift job `nsc-evidently-1795896397`
+  completed with **0 violations** (capture built from the same features as the
+  baseline — "zero violations is a pass", fabricated drift would not be); 8
+  `northstar*` alarms created then deleted; `NorthStar-AI-Platform` dashboard
+  exported and kept (free); evidence windows 1+2 in
+  `docs/lab6-monitoring-output.txt` (12 sections, window 2 all zeros); teardown
+  output ends `TEARDOWN COMPLETE`.
+- **Every captured row is an exact baseline row** (verified 2026-11-28: all 589
+  distinct payloads match a `baseline.csv` row). Zero violations is therefore
+  mathematically guaranteed, which is why `monitoring/verify_drift_direction.py`
+  exists: it runs the real module on clean vs mean-shifted data and proves the
+  detector fires (0 vs 5 violations). Evidence in
+  `docs/lab6-drift-sanity-check.txt`. Run it in a separate env — see the pandas
+  note below.
+- **The pipeline dashboard widget was bound to a nonexistent metric.** Glue job
+  metrics live in the **`Glue`** namespace, are named
+  `glue.driver.aggregate.numFailedTasks`/`numCompletedTasks`, and only appear when
+  the job has `--enable-metrics true`; the original widget used `AWS/Glue` +
+  bare `numFailedTasks` (that namespace has only `ResourceUsage`) and the jobs
+  never set `--enable-metrics`. Fixed 2026-11-28: both Glue jobs now set
+  `--enable-metrics`, the widget is rebound, and the dashboard was re-PUT (free).
+  It populates on the next Glue run; `AWS/Glue ResourceUsage` is *not* a
+  substitute (DPU usage, not success/failure).
+- **`aws_cloudwatch_metric_alarm.endpoint_down` must be `LessThanThreshold` 1,
+  not `GreaterThanThreshold` 0.** `EndpointUp` is 1 while serving, so `> 0`
+  fires while healthy and stays silent while down. `alerts.tf` had the inverted
+  form (the live alarm from `create_alerts.py` was correct); fixed 2026-11-28.
+- **The repo venv's `pandas 3.0.6` is incompatible with `evidently 0.7.21`**
+  (Evidently imports `pandas.core.dtypes.common.infer_dtype_from_object`, removed
+  in pandas 3). The processing container resolves pandas 2.x, so the job works;
+  to run `monitoring/evidently_drift.py` or the sanity check locally, make a
+  throwaway env: `uv venv /tmp/ev && uv pip install --python
+  /tmp/ev/bin/python 'evidently==0.7.21' 'pandas<3'`.
+- **`docs/lab6-mlflow-runs.txt` is produced by `monitoring/log_drift_to_mlflow.py`**
+  (run from the laptop; the MLflow App ARN is the tracking URI because
+  `sagemaker-mlflow` handles SigV4). The sklearn container does not ship mlflow,
+  so the job cannot log it itself.
 - **Measured cost ≈ $0.45**: endpoint ~4 h × $0.112/hr plus the ~2 min
   `ml.t3.medium` drift job (≈$0.002). Alarms are ~$0.001/hr while up.
 - **The cached Terraform AWS provider (5.100.0) registers no EventBridge

@@ -6,10 +6,12 @@ matching as-code Terraform lives in [`alerts.tf`](alerts.tf); the live alarms
 are created with [`../create_alerts.py`](../create_alerts.py) during the
 monitoring session.
 
-> **Why both a spec doc and Terraform?** The Terraform provider (`aws` v5.100.0)
-> cannot express the two `ModelLatency` p95 alarms (extended statistics must be
-> set via the `extended_statistic` field) as a single clean resource, and it has
-> no `aws_eventbridge_rule` resource — so the Glue failure alert is an
+> **Why both a spec doc and Terraform?** `alerts.tf` is the reproducible as-code
+> for every CloudWatch alarm (the two `ModelLatency` p95 alarms use the
+> `extended_statistic` field, which the resource supports) and for the SNS topics
+> per tier. The one thing it cannot express on this account is the
+> `aws_eventbridge_rule` resource: the cached `aws` provider (v5.100.0) registers
+> no `aws_eventbridge_*` resources at all, so the Glue failure alert is an
 > EventBridge rule documented here. The spec doc is the complete, reviewable
 > architecture; `alerts.tf` is the reproducible as-code for the expressible
 > subset.
@@ -18,7 +20,7 @@ monitoring session.
 
 | # | Alert name | Metric (namespace) | Threshold | Comparison / window | Tier | Escalation action |
 |---|-----------|--------------------|-----------|---------------------|------|-------------------|
-| 1 | `northstar-endpoint-down` | `EndpointUp` (`NorthStar/ChurnModel`) | 0 | `>` 0, 3 × 60 s | **P1** | Wake on-call + page manager |
+| 1 | `northstar-endpoint-down` | `EndpointUp` (`NorthStar/ChurnModel`) | 1 | `<` 1, 3 × 60 s | **P1** | Wake on-call + page manager |
 | 2 | `northstar-endpoint-latency` | `ModelLatency` (`AWS/SageMaker`) p95 | 200000 µs (200 ms) | `>` , 3 × 60 s | **P1** | Wake on-call + page manager |
 | 3 | `northstar-endpoint-latency-critical` | `ModelLatency` (`AWS/SageMaker`) p95 | 500000 µs (500 ms) | `>` , 5 × 60 s | **P1** | Wake on-call + page manager |
 | 4 | `northstar-endpoint-cpu` | `CPUUtilization` (`/aws/sagemaker/Endpoints`) | 160 (80% of 2 vCPU) | `>` , 3 × 300 s | **P2** | Page on-call |
@@ -31,6 +33,17 @@ All `ModelLatency` thresholds are in **microseconds** (200000 = 200 ms,
 500000 = 500 ms). SageMaker emits `ModelLatency` in µs — writing `200` would make
 the alarm fire on every normal request (a 200 ms p95 is the *normal* operating
 point here, not a breach).
+
+`EndpointUp` is 1 while serving and 0 while down, so alarm #1 is
+`LessThanThreshold` on 1. A `GreaterThanThreshold` on 0 is the inverted alarm: it
+fires while the endpoint is healthy and stays silent while it is down.
+
+**Note on alert #6 (`northstar-volume-collapse`).** The handout's rule is a >30%
+drop against a 7-day average. `ChurnAlertVolume` is published once per drift run
+in this lab, so a rolling 7-day average is not meaningful. The live session used a
+static floor of 100 against an observed 376 (docs/lab6-monitoring-output.txt
+section 10), i.e. it fires on a ~73% collapse. The production form is metric math
+against the 7-day average; do not read 100 as "70% of baseline".
 
 ### Tier notes
 - **P1** (endpoint down, latency spike, latency critical) — customer-facing
@@ -66,10 +79,11 @@ scheduled model-retraining window.**
   legitimately shifts for the first hours after the swap. Drift and volume
   alarms would fire spuriously against the freshly-retrained scores.
 - **Alerts suppressed:** `northstar-model-drift` and `northstar-volume-collapse`.
-- **Implementation:** the drift job is scheduled to run only *outside* the
-  retraining window, so it does not publish a `DriftDetected=1` datapoint while the
-  model is mid-swap; and the two P3 alarms are routed through the SNS topic
-  `northstar-p3`, whose downstream filter drops events that land in the
+- **Implementation:** the drift run is operator-triggered (there is deliberately
+  no timer — a scheduler would keep launching billable jobs after the endpoint is
+  gone, trap 7), and the operator does not publish a `DriftDetected=1` datapoint
+  while the model is mid-swap; and the two P3 alarms are routed through the SNS
+  topic `northstar-p3`, whose downstream filter drops events that land in the
   retraining window. This is the cleanest suppression because it is anchored to the
   cause (the retrain), not to a calendar check on the alarm itself.
 

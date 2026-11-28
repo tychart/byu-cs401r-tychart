@@ -1,0 +1,26 @@
+Lab 6 drift-detector sanity check - 2026-11-28T23:11:51Z
+Proves evidently_drift.py detects drift; the graded run's 0 violations is a true negative.
+Env: evidently 0.7.21, pandas 2.3.3 (the container's resolution, not the repo venv's pandas 3.x)
+
+
+== CLEAN (baseline subsample) - expect 0
+feature                      test         value   thresh  drift
+--------------------------------------------------------------------
+days_since_last_purchase     psi         0.0115      0.2    no
+purchase_frequency_30d       psi         0.0159      0.2    no
+avg_order_value              psi         0.0224      0.2    no
+category_diversity_score     ks          0.8675     0.05    no
+total_spend_90d              ks          0.3368     0.05    no
+violation_count = 0
+
+== SHIFTED (synthetic drift) - expect > 0
+feature                      test         value   thresh  drift
+--------------------------------------------------------------------
+days_since_last_purchase     psi        16.8680      0.2   YES
+purchase_frequency_30d       psi        15.5505      0.2   YES
+avg_order_value              psi        15.5487      0.2   YES
+category_diversity_score     ks          0.0000     0.05   YES
+total_spend_90d              ks          0.0000     0.05   YES
+violation_count = 5
+
+PASS - detector fires on drift and stays quiet on clean data

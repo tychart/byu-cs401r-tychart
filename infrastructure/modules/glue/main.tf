@@ -133,6 +133,10 @@ resource "aws_glue_job" "transform" {
     "--output_path"                      = "s3://${var.bucket_name}/${var.processed_prefix}"
     "--TempDir"                          = local.transform_temp_dir
     "--enable-continuous-cloudwatch-log" = "true"
+    # Lab 6 pipeline layer: publish glue.driver.aggregate.* to the Glue
+    # namespace in CloudWatch. Without this the pipeline dashboard widget is
+    # empty and trap 15 ("no metrics is not the same as healthy") applies.
+    "--enable-metrics" = "true"
   }
 
   # Attaching the connection is what runs the workers inside the VPC.
@@ -185,6 +189,9 @@ resource "aws_glue_job" "feature_engineer" {
     "--region"                           = var.aws_region
     "--TempDir"                          = local.feature_temp_dir
     "--enable-continuous-cloudwatch-log" = "true"
+    # Lab 6 pipeline layer: publish glue.driver.aggregate.* to the Glue
+    # namespace in CloudWatch (see the transform job above).
+    "--enable-metrics" = "true"
   }
 
   connections = [aws_glue_connection.this.name]
