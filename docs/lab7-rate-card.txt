@@ -1,0 +1,38 @@
+# NorthStar Lab 7 rate card — us-east-1 — pulled 2026-12-02T04:23Z
+# Columns: usage_type | unit | price_usd | description (returned by the API)
+
+## SageMaker — hosting, processing, batch transform, serverless
+USE1-Host:ml.t2.medium                     | Hrs        | 0.0560000000 | $0.056 per Hosting ml.t2.medium hour in US East (N. Virginia)
+USE1-Host:ml.m5.large                      | Hrs        | 0.1150000000 | $0.115 per Hosting ml.m5.large hour in US East (N. Virginia)
+USE1-Processing:ml.t3.medium               | Hrs        | 0.0500000000 | $0.05 per Processing ml.t3.medium hour in US East (N. Virginia)
+USE1-Tsform:ml.m5.large                    | Hrs        | 0.1150000000 | $0.115 per BatchTransform Job ml.m5.large hour in US East (N. Virginia)
+USE1-ServerlessInf:Mem-2GB                 | seconds    | 0.0000400000 | $0.00004 per sec for Serverless Inference Mem-2GB in US East (N. Virginia)
+
+## SageMaker Feature Store
+USE1-FeatureStore:WriteRequestUnits        | WriteRequestUnits | 0.0000012500 | $1.25 per million SageMaker Feature Store write request units in US East (N. Virginia)
+USE1-FeatureStore:ReadRequestUnits         | ReadRequestUnits | 0.0000002500 | $0.25 per million SageMaker Feature Store read request units in US East (N. Virginia)
+USE1-FeatureStore:TimedAndPITRStorage      | GB-Mo      | 0.4500000000 | $0.45 per GB-Month of SageMaker Feature Store Storage in US East (N. Virginia)
+
+## Glue
+USE1-ETL-DPU-Hour                          | DPU-Hour   | 0.4400000000 | $0.44 per Data Processing Unit-Hour for AWS Glue ETL job
+USE1-Crawler-DPU-Hour                      | DPU-Hour   | 0.4400000000 | $0.44 per Data Processing Unit-Hour for AWS Glue crawler
+USE1-ETL-Flex-DPU-Hour                     | DPU-Hour   | 0.2900000000 | $0.29 per Data Processing Unit-Hour for AWS Glue Flex ETL job
+
+## S3 (three storage tiers are returned for the same usage type)
+TimedStorage-ByteHrs                       | GB-Mo      | 0.0220000000 | $0.022 per GB - next 450 TB / month of storage used
+TimedStorage-ByteHrs                       | GB-Mo      | 0.0210000000 | $0.021 per GB - storage used / month over 500 TB
+TimedStorage-ByteHrs                       | GB-Mo      | 0.0230000000 | $0.023 per GB - first 50 TB / month of storage used
+Requests-Tier1                             | Requests   | 0.0000050000 | $0.005 per 1,000 PUT, COPY, POST, or LIST requests
+Requests-Tier2                             | Requests   | 0.0000004000 | $0.004 per 10,000 GET and all other requests
+
+## CloudWatch (four metric tiers; read the description)
+CW:AlarmMonitorUsage                       | Alarms     | 0.1000000000 | $0.10 per alarm metric month (standard resolution) - US East (Northern Virginia)
+CW:MetricMonitorUsage                      | Metrics    | 0.1000000000 | $0.10 per metric-month for the next 240,000 metrics - US East (Northern Virginia)
+CW:MetricMonitorUsage                      | Metrics    | 0.0500000000 | $0.05 per metric-month for the next 750,000 metrics - US East (Northern Virginia)
+CW:MetricMonitorUsage                      | Metrics    | 0.3000000000 | $0.30 per metric-month for the first 10,000 metrics - US East (Northern Virginia)
+CW:MetricMonitorUsage                      | Metrics    | 0.0200000000 | $0.02 per metric-month  for over 1,000,000 metrics - US East (Northern Virginia)
+
+## Bedrock — DeepSeek v3.2 (see the write-up: our agent model is a
+## self-hosted LiteLLM alias, so this is the Bedrock cross-check, not the bill)
+USE1-deepseek.v3.2-input-tokens            | 1K tokens  | 0.0006200000 | $0.00062 per 1K input tokens for DeepSeek v3.2 in US East (N. Virginia)
+USE1-deepseek.v3.2-output-tokens           | 1K tokens  | 0.0018500000 | $0.00185 per 1K output tokens for DeepSeek v3.2 in US East (N. Virginia)

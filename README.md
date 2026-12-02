@@ -285,6 +285,27 @@ the crawler and the jobs. The Glue job scripts are uploaded to
 `artifacts/glue/` by Terraform, so editing a script and re-applying is all it
 takes to change what the jobs run.
 
+## Lab 7 — economics and value measurement
+
+Lab 7 creates nothing. It is read-only and costs about five cents (five Cost
+Explorer calls); `aws pricing` is free.
+
+```bash
+# The rate card: every price the platform pays, with the description field.
+# Free, ~17 calls, writes docs/lab7-rate-card.txt.
+AWS_PROFILE=tf bash scripts/pull-lab7-rate-card.sh
+
+# The cost model: regenerates docs/lab7-cost-model.csv and prints every total
+# that docs/lab7-value-scorecard.md quotes.
+uv run python scripts/lab7_cost_model.py
+```
+
+`docs/lab7-value-scorecard.md` is the graded deliverable (metric pyramids, unit
+economics, executive scorecard, methodology note, reflection). The teardown gate
+is inherited: `bash scripts/teardown-lab6.sh` is idempotent and was last run on
+2026-12-02 — it overwrites `docs/lab6-teardown-output.txt`, so back that file up
+first if you care about it (see AGENTS.md §6f).
+
 ## LocalStack validation
 
 `make local-validate LOCAL_OUT=docs/lab2-localstack-output.txt` applies the

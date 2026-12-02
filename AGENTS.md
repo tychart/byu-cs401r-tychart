@@ -4,7 +4,8 @@ Guidance for AI coding agents working in this repository. Read this before your
 first command. It is deliberately short on narrative and long on the things that
 have actually cost time or money here.
 
-**Last updated: 2026-11-28 (Lab 6 verified end-to-end and re-tagged `lab6-submit`; endpoint, endpoint configs, models and alarms deleted. Lab 7 not yet started.)**
+**Last updated: 2026-12-02 (Lab 7 complete and tagged `lab7-submit`: economics and value
+measurement, read-only, nothing to tear down. The final all-region sweep is clean.)**
 
 > ## Maintenance directive
 >
@@ -24,12 +25,13 @@ have actually cost time or money here.
 
 Coursework for **CS 401R** (BYU), a fictional retailer "NorthStar" whose ML
 platform is built across seven labs. One repository for all labs; each lab extends
-the last. **Do not create a new repo per lab.** Current position: **Lab 6 complete**, run
-end to end on 2026-11-28 and tagged `lab6-submit`; the endpoint, endpoint configs,
-models and alarms are all deleted (the `NorthStar-AI-Platform` dashboard is kept on
-purpose — it is free and is the evidence for section 11). Labs 3, 4, 5 and 6 are
-tagged `lab3-submit`/`lab4-submit`/`lab5-submit`/`lab6-submit`. Read `docs/lab6-handoff.md`
-and `docs/lab6-plan.md` for the run sequence that produced the evidence.
+the last. **Do not create a new repo per lab.** Current position: **all seven labs
+complete.** Lab 6 ran end to end on 2026-11-28 (`lab6-submit`); Lab 7 (economics)
+was finished 2026-12-02 (`lab7-submit`) and creates nothing — it is read-only, so
+the teardown gate is inherited from Lab 6 and the account has been swept clean
+twice since. Labs 1–7 are tagged `lab1-submit` … `lab7-submit`. Read
+`docs/lab6-handoff.md` + `docs/lab6-plan.md` for the Lab 6 run sequence, and
+`docs/lab7-value-scorecard.md` (§6f below indexes its traps).
 
 ```
 raw/customers/  ──crawler──▶  Glue catalog  ──transform──▶  processed/  ──features──▶  features/  ──▶  SageMaker Feature Store
@@ -50,6 +52,8 @@ Authoritative documents, in reading order:
 | `docs/lab3-model-design.md` | Track declaration (already written) and Phase 7 notes |
 | `README.md` | Login command at the top; per-lab run instructions |
 | `docs/lab1-adr.md`, `docs/lab2-data-contract.md` | Lab 1/2 design decisions and the data contract |
+| `docs/lab7-value-scorecard.md` | Lab 7 deliverable: pyramids, unit economics, scorecard, methodology note. Its numbers come from `scripts/lab7_cost_model.py` → `docs/lab7-cost-model.csv` |
+| `docs/lab6-plan.md` / `-runbook.md` / `-handoff.md` | Lab 6 monitoring plan, SLOs + runbooks, and how the live run was sequenced |
 
 ---
 
@@ -611,6 +615,64 @@ the final commit with all evidence, and the endpoint must be deleted before then
   when `value < threshold` (KS is a p-value). A single `value > threshold`
   loop inverts KS and reports no drift on maximally drifted data — the most
   dangerous defect in the lab; the job exited 0 either way.
+
+## 6f. Lab 7 economics (2026-12-02, complete)
+
+- **The whole lab is read-only and costs ~$0.05.** `scripts/pull-lab7-rate-card.sh`
+  (free) writes `docs/lab7-rate-card.txt`; `scripts/lab7_cost_model.py` regenerates
+  `docs/lab7-cost-model.csv` and prints every total the write-up quotes. If a number
+  in `docs/lab7-value-scorecard.md` disagrees with the script, the script is right.
+- **Cost Explorer answered the central question by refusing to.** November 2026
+  NorthStar usage billed **$0.638 total**, and `UnblendedCost` for 8 CloudWatch
+  alarms + 12 custom metrics + Feature Store storage was **$0.0000** — the free
+  tier (10 alarms, 10 metrics) absorbed it. Evidence:
+  `docs/lab7-evidence/ce-nov-2026-usage-and-cost.json`. Do not "correct" a $0.00 CE
+  line by reasoning; read `usage_quantity` and apply the rate card.
+- **Filter the Price List API on `usagetype`, never `productFamily`.**
+  `productFamily=Machine Learning` returns Augmented-AI/MTurk task prices;
+  `productFamily=Storage` returns S3 Tables and Vectors. `usagetype` is the exact
+  billed dimension. **One usage type can return many tiers and the API does not
+  say which is yours**: `CW:MetricMonitorUsage` returns $0.30 / $0.10 / $0.05 /
+  $0.02, `TimedStorage-ByteHrs` returns three S3 tiers. Read `description`.
+- **Bedrock's price list now carries DeepSeek v3.2 output-token prices**
+  (`USE1-deepseek.v3.2-input-tokens` $0.00062/1K, `-output-tokens` $0.00185/1K) —
+  newer than the handout's 2026-08-01 "no output prices" note. Irrelevant to our
+  bill anyway: the agent calls the LiteLLM proxy (`deepseek-flash`, $0.14/$0.28
+  per M), not Bedrock.
+- **Glue per-pass DPU must come from job runs, not from monthly CE totals.**
+  Measured: transform `jr_3e6ad485…` 2 DPU × 126 s = 252 DPU-s; feature engineer
+  `jr_09726a57…` 2 DPU × 216 s = 432 DPU-s (and a FAILED run, 121 s = 242 DPU-s —
+  failures bill). CE reports 0.5922 ETL DPU-hr for October, which is **2.3× the
+  0.2572 DPU-hr those four visible runs account for**; Glue purges old run history,
+  so a month total cannot be decomposed. Use job runs for per-pass, CE only as a
+  cross-check.
+- **The crawler's measured runtime is a lie about its cost.**
+  `northstar-dev-raw-crawler` reports `LastRuntimeSeconds = 70.79`, but CE bills
+  0.161945 DPU-hr ≈ **the 10-minute minimum**. So do not scale crawler cost with
+  data volume — hold it flat per run. (Also: the crawler is
+  `northstar-dev-raw-crawler`, not `-customers-crawler`; guessing the name gives
+  `EntityNotFoundException`.)
+- **Scale factor, derived once:** lab dataset 157,627 rows / 9,999 customers over
+  15 months = **12.61 tx/customer/yr**; carried to 2.1M customers → 26.5M tx/yr and
+  **×210**. Customer-count and transaction-volume scaling agree to 0.1%, which is
+  the check that it is not a fudge.
+- **The case contradicts itself on scoring cadence, and it changes the answer.**
+  `docs/lab1-adr.md` (case) says the churn model scores **weekly**; Lab 7's task 2b
+  says **daily**. Per-1,000-prediction cost is $0.0099 daily vs **$0.0176 weekly**.
+  Say which you modelled; a reviewer who checks the ADR will notice.
+- **`teardown-lab6.sh` overwrites `docs/lab6-teardown-output.txt`** — which is
+  committed Lab 6 evidence ending `TEARDOWN COMPLETE`. To run the Lab 7 sweep
+  without losing it: `cp` it to `/tmp` first, run the script (no redirect — it
+  `tee`s itself), copy the new report to `docs/lab7-final-sweep.txt`, then restore
+  the Lab 6 file. Verified 2026-12-02: identical content when nothing is left.
+- **The two us-east-1 Elastic IPs are not ours.** `35.168.40.234` and
+  `44.209.123.120` are **associated** `ServiceManaged: alb` addresses fronting
+  `jwt-pizza-service` (another project in this account). The Lab 7 gate is "no
+  *unattached* EIPs" — there are none. Releasing these breaks another service.
+- **Retention-benchmark numbers worth reusing** (vendor-reported, cited with dates
+  in §3 of the scorecard): top-decile save rate ≈18.4%, cancellation-flow save
+  rates 17–21%, proactive pre-churn intervention ≈11%, proactive outreach lift
+  2.3–3.4 pp. Every plausible value is 3–6× below what the 18%→14% target needs.
 
 ## 7. Data-engineering invariants
 - **`features/customers/` is overwritten, the Feature Store is appended.** The
